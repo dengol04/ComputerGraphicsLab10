@@ -19,7 +19,7 @@ const char* fragmentSource = R"(
 #version 330 core
 out vec4 FragColor;
 void main() {
-    FragColor = vec4(0.0f, 1.0f, 0.0f, 1.0f); // Зеленый цвет
+    FragColor = vec4(0.0f, 1.0f, 0.0f, 1.0f);
 }
 )";
 
@@ -44,7 +44,7 @@ int main() {
     settings.minorVersion = 3;
     settings.attributeFlags = sf::ContextSettings::Core;
 
-    sf::RenderWindow window(sf::VideoMode({ 800, 600 }), "Quad, Fan, Pentagon", sf::Style::Default, sf::State::Windowed, settings);
+    sf::RenderWindow window(sf::VideoMode({ 800, 600 }), "Quad, Fan, Pentagon (GL_TRIANGLES)", sf::Style::Default, sf::State::Windowed, settings);
     window.setVerticalSyncEnabled(true);
 
     glewExperimental = GL_TRUE;
@@ -63,10 +63,14 @@ int main() {
     GLint attribLocation = glGetAttribLocation(shaderProgram, "aPos");
 
     float quadVertices[] = {
+        // Треугольник 1: V1, V2, V3
         -0.8f,  0.8f, 0.0f,
          -0.4f,  0.8f, 0.0f,
          -0.4f,  0.4f, 0.0f,
-        -0.8f,  0.4f, 0.0f 
+         // Треугольник 2: V1, V3, V4
+         -0.8f,  0.8f, 0.0f,
+          -0.4f,  0.4f, 0.0f,
+         -0.8f,  0.4f, 0.0f
     };
 
     GLuint vaoQuad, vboQuad;
@@ -80,12 +84,22 @@ int main() {
     glEnableVertexAttribArray(attribLocation);
 
     float fanVertices[] = {
-         0.0f,  0.0f, 0.0f, 
-         0.2f,  0.2f, 0.0f, 
-         0.15f, 0.3f, 0.0f, 
-         0.0f,  0.35f, 0.0f, 
-        -0.15f, 0.3f, 0.0f, 
-        -0.2f,  0.2f, 0.0f  
+        // T1: V1, V2, V3
+         0.0f,  0.0f, 0.0f,
+         0.2f,  0.2f, 0.0f,
+         0.15f, 0.3f, 0.0f,
+         // T2: V1, V3, V4
+          0.0f,  0.0f, 0.0f,
+          0.15f, 0.3f, 0.0f,
+          0.0f,  0.35f, 0.0f,
+          // T3: V1, V4, V5
+           0.0f,  0.0f, 0.0f,
+           0.0f,  0.35f, 0.0f,
+          -0.15f, 0.3f, 0.0f,
+          // T4: V1, V5, V6
+           0.0f,  0.0f, 0.0f,
+          -0.15f, 0.3f, 0.0f,
+          -0.2f,  0.2f, 0.0f
     };
 
     GLuint vaoFan, vboFan;
@@ -98,17 +112,33 @@ int main() {
     glVertexAttribPointer(attribLocation, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(attribLocation);
 
-    std::vector<float> pentagonVertices;
+    std::vector<float> cornerPoints;
     float centerX = 0.5f;
     float centerY = -0.5f;
     float radius = 0.3f;
 
-
     for (int i = 0; i < 5; ++i) {
         float angle = i * 2.0f * PI / 5.0f + (PI / 2);
-        pentagonVertices.push_back(centerX + radius * cos(angle)); 
-        pentagonVertices.push_back(centerY + radius * sin(angle)); 
-        pentagonVertices.push_back(0.0f);                          
+        cornerPoints.push_back(centerX + radius * cos(angle));
+        cornerPoints.push_back(centerY + radius * sin(angle));
+        cornerPoints.push_back(0.0f);
+    }
+
+    std::vector<float> pentagonVertices;
+    for (int i = 0; i < 5; ++i) {
+        int next_i = (i + 1) % 5;
+
+        pentagonVertices.push_back(centerX);
+        pentagonVertices.push_back(centerY);
+        pentagonVertices.push_back(0.0f);
+
+        pentagonVertices.push_back(cornerPoints[i * 3 + 0]);
+        pentagonVertices.push_back(cornerPoints[i * 3 + 1]);
+        pentagonVertices.push_back(cornerPoints[i * 3 + 2]);
+
+        pentagonVertices.push_back(cornerPoints[next_i * 3 + 0]);
+        pentagonVertices.push_back(cornerPoints[next_i * 3 + 1]);
+        pentagonVertices.push_back(cornerPoints[next_i * 3 + 2]);
     }
 
     GLuint vaoPent, vboPent;
@@ -136,13 +166,13 @@ int main() {
         glUseProgram(shaderProgram);
 
         glBindVertexArray(vaoQuad);
-        glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
 
         glBindVertexArray(vaoFan);
-        glDrawArrays(GL_TRIANGLE_FAN, 0, 6);
+        glDrawArrays(GL_TRIANGLES, 0, 12);
 
         glBindVertexArray(vaoPent);
-        glDrawArrays(GL_TRIANGLE_FAN, 0, 5);
+        glDrawArrays(GL_TRIANGLES, 0, 15);
 
         window.display();
     }
